@@ -1767,6 +1767,13 @@ class TransitDetector(object):
         Returns
         -------
         PeriodicResult
+            The periodogram. Its arrays are empty if the period grid is
+            empty (with a warning). `None` if no linear search has been run.
+
+        Warns
+        -----
+        UserWarning
+            If the period grid is empty.
         """
         if self.linear_result is None:
             warnings.warn(
@@ -1794,10 +1801,26 @@ class TransitDetector(object):
         self.periods = np.unique(_periods)
         self.period_count = len(self.periods)
 
-        # do nothing if the period grid is empty
+        # an empty grid is a legitimate outcome (e.g. a short light curve of a
+        # large star can't fit 2 transits above the minimum period), so return
+        # an empty result rather than None, leaving None to mean "not run"
         if self.period_count == 0:
-            warnings.warn("The period grid is empty")
-            return
+            warnings.warn(
+                "the period grid is empty, no periodic search is possible",
+                UserWarning, stacklevel=2
+            )
+            self.min_durations = np.zeros(0, dtype=np.float64)
+            self.max_durations = np.zeros(0, dtype=np.float64)
+            self.periodic_result = PeriodicResult(
+                linear_result=self.linear_result,
+                period_array=self.periods,
+                like_ratio_array=np.zeros(0, dtype=np.float32),
+                depth_array=np.zeros(0, dtype=np.float32),
+                depth_variance_array=np.zeros(0, dtype=np.float32),
+                duration_index_array=np.zeros(0, dtype=np.int32),
+                t0_index_array=np.zeros(0, dtype=np.int32),
+            )
+            return self.periodic_result
 
         # determine the duration limits for the period grid
         if not ignore_astrophysics:
@@ -2136,12 +2159,23 @@ class TransitDetector(object):
 
         Returns
         -------
-        The maximum likelihood periodic transit as a Transit object.
+        The maximum likelihood periodic transit as a Transit object, or
+        `None` (with a warning) if no period search has been run or the
+        periodogram is empty.
         """
         if self.periodic_result is None:
             warnings.warn(
                 "A maximum likelihood periodic transit cannot be identified without "
                 "first running a period search"
+            )
+            return
+
+        # no maximum exists if the period grid was empty
+        if self.periodic_result.period_array.size == 0:
+            warnings.warn(
+                "the periodogram is empty, there is no maximum likelihood "
+                "periodic transit",
+                UserWarning, stacklevel=2
             )
             return
 
@@ -2163,12 +2197,23 @@ class TransitDetector(object):
 
         Returns
         -------
-        The maximum SNR periodic transit as a Transit object.
+        The maximum SNR periodic transit as a Transit object, or `None`
+        (with a warning) if no period search has been run or the
+        periodogram is empty.
         """
         if self.periodic_result is None:
             warnings.warn(
                 "A maximum SNR periodic transit cannot be identified without "
                 "first running a period search"
+            )
+            return
+
+        # no maximum exists if the period grid was empty
+        if self.periodic_result.period_array.size == 0:
+            warnings.warn(
+                "the periodogram is empty, there is no maximum SNR periodic "
+                "transit",
+                UserWarning, stacklevel=2
             )
             return
 
@@ -2210,7 +2255,8 @@ class TransitDetector(object):
         Returns
         -------
         A list of Transit objects for transits with SNR above the given
-        threshold.
+        threshold, empty if none are found or the period grid was empty.
+        `None` if no period search has been run.
         """
         if self.periodic_result is None:
             warnings.warn(
@@ -2218,6 +2264,11 @@ class TransitDetector(object):
                 "first running a period search"
             )
             return
+
+        # nothing to find if the period grid was empty, and no need to copy
+        # the light curve or rerun the linear search
+        if self.periodic_result.period_array.size == 0:
+            return []
 
         # This method manipulates the light curve mask and the results of the linear
         # search. We'll make a copy of the light curve, then restore it and rerun

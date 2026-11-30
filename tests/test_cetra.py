@@ -883,6 +883,54 @@ class TransitDetectorIntegrationTestCase(unittest.TestCase):
         self.assertEqual(transit.period, tced.periods[idx_best])
 
 
+class TestEmptyPeriodGrid(unittest.TestCase):
+    """
+    A ~4.2 d light curve of a 3 Rsun star: the a >= 3 R* floor puts the
+    minimum period above half the baseline, so the period grid is empty.
+    """
+
+    def setUp(self):
+        self.tced = TransitDetector(_flat_lc(n=200), verbose=False)
+        _ = self.tced.linear_search(verbose=False)
+        with self.assertWarns(UserWarning):
+            self.result = self.tced.period_search(
+                pgrid_R_star=3.0, verbose=False
+            )
+
+    def test_period_search_returns_empty_result(self):
+        self.assertIsInstance(self.result, PeriodicResult)
+        self.assertIs(self.tced.periodic_result, self.result)
+        self.assertEqual(self.tced.period_count, 0)
+
+    def test_periodic_result_arrays_empty(self):
+        for arr in (self.result.period_array, self.result.like_ratio_array,
+                    self.result.depth_array, self.result.depth_variance_array,
+                    self.result.duration_index_array,
+                    self.result.t0_index_array):
+            self.assertEqual(arr.size, 0)
+
+    def test_periodic_result_copy_empty(self):
+        pr = self.result.copy()
+        self.assertEqual(pr.period_array.size, 0)
+        self.assertEqual(pr.like_ratio_array.size, 0)
+
+    def test_threshold_returns_empty_list(self):
+        transits = self.tced.get_periodic_transits_above_snr_threshold(
+            snr_threshold=5.0
+        )
+        self.assertEqual(transits, [])
+
+    def test_get_max_likelihood_periodic_warns_returns_none(self):
+        with self.assertWarns(UserWarning):
+            result = self.tced.get_max_likelihood_periodic_transit()
+        self.assertIsNone(result)
+
+    def test_get_max_snr_periodic_warns_returns_none(self):
+        with self.assertWarns(UserWarning):
+            result = self.tced.get_max_snr_periodic_transit()
+        self.assertIsNone(result)
+
+
 class TestGPUKernels(unittest.TestCase):
     """
     Targeted tests for GPU kernels: resampling, linear search, period search.
