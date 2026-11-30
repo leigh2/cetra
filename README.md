@@ -2,6 +2,8 @@
 Exoplanet transit detection within the NVIDIA CUDA GPU framework.
 
 ## Change log
+Note on version numbers: Python packaging ([PEP 440](https://peps.python.org/pep-0440/#integer-normalization)) ignores leading zeros, so v1.01 to v1.05 are versions 1.1 to 1.5 as far as pip and PyPI are concerned. From v1.6 onwards the GitHub tags will match.
+
 * v1.05 (2026-11-30)
   * Added optional likelihood_ratio and n_obs_in_transit fields to the Transit class
   * LightCurve class gains the obs_counts array, which contains the number of observations contributing to each resampled point.
