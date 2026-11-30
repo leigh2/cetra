@@ -7,6 +7,8 @@ Exoplanet transit detection within the NVIDIA CUDA GPU framework.
   * LightCurve class gains the obs_counts array, which contains the number of observations contributing to each resampled point.
   * LightCurve.resample() return changed from 3-tuple to 4-tuple: (time, flux, flux_error, obs_counts) — this is a breaking change for anyone calling resample() directly.     
   * Added a method to the LightCurve class to obtain the number of observations in a Transit.
+  * An empty period grid (e.g. a short light curve of a large star) now gives an empty PeriodicResult with a warning, instead of None. get_periodic_transits_above_snr_threshold() returns an empty list in that case, and the get_max_*_periodic_transit() methods warn and return None rather than raising.
+  * Fixed the period search CUDA kernels reporting a finite depth and depth variance (with a NaN likelihood ratio) for periods where no reference time has at least 2 transits with data, e.g. due to large gaps. These periods now get a fully null periodogram entry.
   * New tests to cover the above as appropriate.
 * v1.04 (2026-04-20)
   * Min and max durations as a function of period are now stored as TransitDetector attributes after period search.
