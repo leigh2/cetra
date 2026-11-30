@@ -1115,6 +1115,41 @@ class TestGPUKernels(unittest.TestCase):
         ptr = tced.period_search(verbose=False)
         self.assertTrue(np.all(ptr.like_ratio_array >= 0))
 
+    def _gappy_detector(self):
+        """Helper: data on days 0-5 and 20-25 only, linear search run."""
+        cadence = 600.0 / seconds_per_day
+        times = np.arange(0.0, 25.0, cadence)
+        times = times[(times < 5.0) | (times >= 20.0)]
+        lc = self._make_lc(times, np.ones(times.size),
+                           np.full(times.size, 1e-3))
+        tced = TransitDetector(lc, verbose=False)
+        tced.linear_search(verbose=False)
+        return tced
+
+    def test_check_period_without_two_transits_returns_null(self):
+        """Period kernels: no t0 has 2 transits at 13 d -> all-null output."""
+        tced = self._gappy_detector()
+        lrat, depth, vdepth, t0_idx, dur_idx = tced.check_period(
+            13.0, 0.0, 0.5
+        )
+        self.assertTrue(np.isnan(lrat))
+        self.assertTrue(np.isnan(depth))
+        self.assertTrue(np.isnan(vdepth))
+        self.assertEqual(t0_idx, -1)
+        self.assertEqual(dur_idx, -1)
+
+    def test_period_search_without_two_transits_null_entry(self):
+        """Period kernels: a period with no 2-transit t0 gets a null entry."""
+        tced = self._gappy_detector()
+        ptr = tced.period_search(periods=np.array([4.0, 13.0]),
+                                 ignore_astrophysics=True, verbose=False)
+        self.assertTrue(np.isfinite(ptr.like_ratio_array[0]))
+        self.assertTrue(np.isnan(ptr.like_ratio_array[1]))
+        self.assertTrue(np.isnan(ptr.depth_array[1]))
+        self.assertTrue(np.isnan(ptr.depth_variance_array[1]))
+        self.assertEqual(ptr.t0_index_array[1], -1)
+        self.assertEqual(ptr.duration_index_array[1], -1)
+
 
 if __name__ == '__main__':
     unittest.main()
