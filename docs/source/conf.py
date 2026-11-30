@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.abspath(
 project = 'CETRA'
 copyright = '2025, Leigh Smith'
 author = 'Leigh Smith'
-release = 'v1.04'
+release = 'v1.05'
 
 extensions = [
     'sphinx.ext.autodoc',

@@ -2,7 +2,7 @@
 Exoplanet transit detection within the NVIDIA CUDA GPU framework.
 
 ## Change log
-* v1.05 (####-##-##)
+* v1.05 (2026-11-30)
   * Added optional likelihood_ratio and n_obs_in_transit fields to the Transit class
   * LightCurve class gains the obs_counts array, which contains the number of observations contributing to each resampled point.
   * LightCurve.resample() return changed from 3-tuple to 4-tuple: (time, flux, flux_error, obs_counts) — this is a breaking change for anyone calling resample() directly.     
