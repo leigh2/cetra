@@ -917,6 +917,21 @@ __global__ void periodic_search_k1(
         __syncthreads();
     }
 
+    // if every thread in the block was nullified there is no valid result, so
+    // record a null one, otherwise a thread with < 2 transits would leave its
+    // single-transit depth and variance alongside a NaN likelihood ratio
+    // (sm_id[0] is also NaN then, and lrintf(NaN) isn't something to rely on)
+    if (isnan(sm_lr[0])){
+        if (threadIdx.x == 0){
+            lrat_out[out2d_ptr] = nanf(0);
+            depth_out[out2d_ptr] = nanf(0);
+            vdepth_out[out2d_ptr] = nanf(0);
+            d_idx_out[out2d_ptr] = -1;
+            t0_idx_out[out2d_ptr] = -1;
+        }
+        return;
+    }
+
     // only the max-likelihood ratio thread records its results
     const int best_tid = lrintf(sm_id[0]);
     if (threadIdx.x == best_tid) {
@@ -975,6 +990,17 @@ __global__ void periodic_search_k2(
             }
         }
         __syncthreads();
+    }
+
+    // no valid result at this period if every input was NaN, so record a null
+    // one rather than index the inputs with lrintf(NaN)
+    if (isnan(sm_lr[0])){
+        lrat_out[0] = nanf(0);
+        depth_out[0] = nanf(0);
+        vdepth_out[0] = nanf(0);
+        d_idx_out[0] = -1;
+        t0_idx_out[0] = -1;
+        return;
     }
 
     // record the maximum likelihood parameters
